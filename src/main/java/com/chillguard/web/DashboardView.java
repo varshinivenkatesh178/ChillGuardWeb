@@ -3,93 +3,87 @@ package com.chillguard.web;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 
+import java.util.Map;
+
 @Route("")
 public class DashboardView extends VerticalLayout {
 
-    private final H1 temperatureValue = new H1("-- °C");
-    private final H1 humidityValue = new H1("-- %");
-    private final H1 fanValue = new H1("WAITING");
+    private final CloudDataController cloudDataController;
 
-    private final Span connectionBadge = new Span("CONNECTING...");
-    private final Span roomBadge = new Span("WAITING FOR DATA");
+    private Span temperatureValue;
+    private Span humidityValue;
+    private Span fanValue;
+    private Span connectionBadge;
+    private Span roomBadge;
+    private Span lastUpdate;
 
-    private final Paragraph lastUpdate =
-            new Paragraph("Waiting for ESP32 sensor data...");
+    public DashboardView(CloudDataController cloudDataController) {
 
-    public DashboardView() {
+        this.cloudDataController = cloudDataController;
 
         setSizeFull();
         setPadding(true);
-        setSpacing(false);
+        setSpacing(true);
 
         getStyle()
-            .set("background", "#f5f3ff")
-            .set("font-family", "Arial, sans-serif")
-            .set("box-sizing", "border-box");
+                .set("background", "#f1f5f9")
+                .set("font-family", "Arial")
+                .set("align-items", "center");
 
-        // Header
-        H1 title = new H1("CHILL GUARD");
+        H2 title = new H2("CHILL GUARD");
         title.getStyle()
-            .set("color", "#5b21b6")
-            .set("font-size", "34px")
-            .set("font-weight", "800")
-            .set("margin", "0");
+                .set("color", "#0f172a")
+                .set("font-size", "32px")
+                .set("margin-bottom", "0");
 
-        Paragraph subtitle =
-                new Paragraph("SMART HOSTEL COOLING SYSTEM");
-
+        Span subtitle = new Span("Smart Hostel Cooling System");
         subtitle.getStyle()
-            .set("color", "#7c3aed")
-            .set("font-size", "13px")
-            .set("font-weight", "bold")
-            .set("letter-spacing", "2px")
-            .set("margin-top", "5px");
+                .set("color", "#64748b")
+                .set("font-size", "16px");
 
-        Div header = new Div(title, subtitle);
-        header.getStyle()
-            .set("text-align", "center")
-            .set("margin", "15px 0 30px 0");
-
-        // Connection status
+        connectionBadge = new Span("● ESP32 DISCONNECTED");
         connectionBadge.getStyle()
-            .set("background", "#ede9fe")
-            .set("color", "#6d28d9")
-            .set("padding", "9px 18px")
-            .set("border-radius", "20px")
-            .set("font-size", "12px")
-            .set("font-weight", "bold");
+                .set("background", "#fee2e2")
+                .set("color", "#b91c1c")
+                .set("padding", "10px 18px")
+                .set("border-radius", "20px")
+                .set("font-weight", "bold");
 
-        Div connectionBox = new Div(connectionBadge);
-        connectionBox.getStyle()
-            .set("text-align", "center")
-            .set("margin-bottom", "25px");
+        Div temperatureCard = createCard(
+                "TEMPERATURE",
+                "0.0 °C"
+        );
 
-        // Section heading
-        H2 heading = new H2("ROOM MONITORING");
-        heading.getStyle()
-            .set("color", "#312e81")
-            .set("font-size", "20px")
-            .set("text-align", "center");
+        temperatureValue = (Span) temperatureCard.getChildren()
+                .filter(component -> component instanceof Span)
+                .reduce((first, second) -> second)
+                .orElseThrow();
 
-        // Monitoring cards
-        Div temperatureCard =
-                createCard("TEMPERATURE", temperatureValue,
-                        "🌡", "#f97316");
+        Div humidityCard = createCard(
+                "HUMIDITY",
+                "0.0 %"
+        );
 
-        Div humidityCard =
-                createCard("HUMIDITY", humidityValue,
-                        "💧", "#0891b2");
+        humidityValue = (Span) humidityCard.getChildren()
+                .filter(component -> component instanceof Span)
+                .reduce((first, second) -> second)
+                .orElseThrow();
 
-        Div fanCard =
-                createCard("FAN STATUS", fanValue,
-                        "🌀", "#16a34a");
+        Div fanCard = createCard(
+                "FAN STATUS",
+                "WAITING"
+        );
+
+        fanValue = (Span) fanCard.getChildren()
+                .filter(component -> component instanceof Span)
+                .reduce((first, second) -> second)
+                .orElseThrow();
 
         Div cards = new Div(
                 temperatureCard,
@@ -98,181 +92,176 @@ public class DashboardView extends VerticalLayout {
         );
 
         cards.getStyle()
-            .set("display", "grid")
-            .set("grid-template-columns",
-                    "repeat(auto-fit, minmax(210px, 1fr))")
-            .set("gap", "20px")
-            .set("width", "100%")
-            .set("max-width", "950px")
-            .set("margin", "15px auto 30px auto");
+                .set("display", "grid")
+                .set("grid-template-columns",
+                        "repeat(auto-fit, minmax(180px, 1fr))")
+                .set("gap", "18px")
+                .set("width", "100%")
+                .set("max-width", "850px");
 
-        // Room condition
-        H2 roomHeading = new H2("ROOM CONDITION");
-        roomHeading.getStyle()
-            .set("font-size", "16px")
-            .set("color", "#6b7280");
+        H3 roomTitle = new H3("ROOM CONDITION");
 
+        roomBadge = new Span("WAITING FOR SENSOR DATA");
         roomBadge.getStyle()
-            .set("background", "#ede9fe")
-            .set("color", "#5b21b6")
-            .set("padding", "12px 25px")
-            .set("border-radius", "12px")
-            .set("font-weight", "bold");
+                .set("background", "#e2e8f0")
+                .set("color", "#334155")
+                .set("padding", "12px 20px")
+                .set("border-radius", "12px")
+                .set("font-weight", "bold");
 
-        Div roomBox = new Div(roomHeading, roomBadge);
-        roomBox.getStyle()
-            .set("text-align", "center")
-            .set("background", "white")
-            .set("padding", "20px")
-            .set("border-radius", "16px")
-            .set("box-shadow", "0 4px 15px rgba(0,0,0,0.05)")
-            .set("width", "100%")
-            .set("max-width", "500px")
-            .set("margin", "0 auto 20px auto");
-
-        // Automatic mode
-        Paragraph automaticMode =
-                new Paragraph("AUTOMATIC COOLING MODE");
-
-        automaticMode.getStyle()
-            .set("font-weight", "bold")
-            .set("color", "#5b21b6")
-            .set("font-size", "14px");
-
-        Paragraph threshold =
-                new Paragraph("Fan activation threshold: 30 °C");
-
-        threshold.getStyle()
-            .set("color", "#6b7280")
-            .set("font-size", "13px");
-
-        Div modeBox = new Div(automaticMode, threshold);
-        modeBox.getStyle()
-            .set("text-align", "center")
-            .set("background", "#ede9fe")
-            .set("padding", "18px")
-            .set("border-radius", "14px")
-            .set("margin", "0 auto 20px auto")
-            .set("width", "100%")
-            .set("max-width", "500px");
-
-        // Update information
+        lastUpdate = new Span("Waiting for ESP32 connection...");
         lastUpdate.getStyle()
-            .set("color", "#6b7280")
-            .set("font-size", "12px")
-            .set("text-align", "center");
-
-        Paragraph footer =
-                new Paragraph("POWERED BY ESP32 • DHT11 • JAVA");
-
-        footer.getStyle()
-            .set("color", "#8b5cf6")
-            .set("font-size", "11px")
-            .set("font-weight", "bold")
-            .set("letter-spacing", "1px")
-            .set("text-align", "center")
-            .set("margin-top", "20px");
+                .set("color", "#64748b")
+                .set("font-size", "13px");
 
         add(
-            header,
-            connectionBox,
-            heading,
-            cards,
-            roomBox,
-            modeBox,
-            lastUpdate,
-            footer
+                title,
+                subtitle,
+                connectionBadge,
+                cards,
+                roomTitle,
+                roomBadge,
+                lastUpdate
         );
 
-        setAlignItems(Alignment.CENTER);
+        setDefaultHorizontalComponentAlignment(
+                Alignment.CENTER
+        );
 
         UI ui = UI.getCurrent();
 
-        if (ui != null) {
-            ui.setPollInterval(1000);
-            ui.addPollListener(event -> updateDashboard());
-        }
+        ui.setPollInterval(1000);
+
+        ui.addPollListener(event -> updateDashboard());
+
+        updateDashboard();
     }
 
-    private Div createCard(
-            String heading,
-            H1 value,
-            String symbol,
-            String color) {
+    private Div createCard(String heading, String initialValue) {
 
-        H2 cardHeading = new H2(symbol + "  " + heading);
-
-        cardHeading.getStyle()
-            .set("font-size", "15px")
-            .set("color", "#6b7280");
-
-        value.getStyle()
-            .set("font-size", "30px")
-            .set("color", color)
-            .set("margin", "20px 0 5px 0");
-
-        Div card = new Div(cardHeading, value);
+        Div card = new Div();
 
         card.getStyle()
-            .set("background", "white")
-            .set("border-radius", "18px")
-            .set("padding", "22px")
-            .set("min-height", "125px")
-            .set("box-shadow", "0 5px 20px rgba(91,33,182,0.08)")
-            .set("text-align", "center")
-            .set("box-sizing", "border-box");
+                .set("background", "white")
+                .set("padding", "25px")
+                .set("border-radius", "16px")
+                .set("box-shadow", "0 4px 12px rgba(0,0,0,0.06)")
+                .set("min-width", "180px")
+                .set("text-align", "center");
+
+        Span label = new Span(heading);
+        label.getStyle()
+                .set("display", "block")
+                .set("color", "#64748b")
+                .set("font-size", "13px")
+                .set("font-weight", "bold")
+                .set("margin-bottom", "15px");
+
+        Span value = new Span(initialValue);
+        value.getStyle()
+                .set("display", "block")
+                .set("color", "#0f172a")
+                .set("font-size", "28px")
+                .set("font-weight", "bold");
+
+        card.add(label, value);
 
         return card;
     }
 
     private void updateDashboard() {
 
+        double temperature;
+        double humidity;
+        String fanStatus;
+
         if (SensorData.connected) {
 
-            temperatureValue.setText(
-                String.format("%.1f °C", SensorData.temperature)
-            );
-
-            humidityValue.setText(
-                String.format("%.1f %%", SensorData.humidity)
-            );
-
-            fanValue.setText(SensorData.fanStatus);
-
-            connectionBadge.setText("● ESP32 CONNECTED");
-
-            connectionBadge.getStyle()
-                .set("background", "#dcfce7")
-                .set("color", "#15803d");
-
-            lastUpdate.setText("Live sensor data received from COM3");
-
-            if (SensorData.temperature >= 30) {
-
-                roomBadge.setText("HOT - COOLING REQUIRED");
-
-                roomBadge.getStyle()
-                    .set("background", "#fee2e2")
-                    .set("color", "#b91c1c");
-
-            } else {
-
-                roomBadge.setText("NORMAL - COMFORTABLE");
-
-                roomBadge.getStyle()
-                    .set("background", "#dcfce7")
-                    .set("color", "#15803d");
-            }
+            // Local dashboard: read directly from ESP32
+            temperature = SensorData.temperature;
+            humidity = SensorData.humidity;
+            fanStatus = SensorData.fanStatus;
 
         } else {
 
-            connectionBadge.setText("● ESP32 DISCONNECTED");
+            // Online dashboard: read data received by Render
+            Map<String, Object> data =
+                    cloudDataController.getSensorData();
 
-            connectionBadge.getStyle()
-                .set("background", "#fee2e2")
-                .set("color", "#b91c1c");
+            boolean connected =
+                    Boolean.TRUE.equals(data.get("connected"));
 
-            lastUpdate.setText("Waiting for ESP32 connection...");
+            if (!connected) {
+
+                connectionBadge.setText("● ESP32 DISCONNECTED");
+
+                connectionBadge.getStyle()
+                        .set("background", "#fee2e2")
+                        .set("color", "#b91c1c");
+
+                lastUpdate.setText(
+                        "Waiting for cloud sensor data..."
+                );
+
+                return;
+            }
+
+            try {
+
+                temperature = Double.parseDouble(
+                        String.valueOf(data.get("temperature"))
+                );
+
+                humidity = Double.parseDouble(
+                        String.valueOf(data.get("humidity"))
+                );
+
+                fanStatus = String.valueOf(
+                        data.get("fanStatus")
+                );
+
+            } catch (Exception e) {
+
+                lastUpdate.setText("Invalid cloud sensor data");
+                return;
+            }
+        }
+
+        temperatureValue.setText(
+                String.format("%.1f °C", temperature)
+        );
+
+        humidityValue.setText(
+                String.format("%.1f %%", humidity)
+        );
+
+        fanValue.setText(fanStatus);
+
+        connectionBadge.setText("● ESP32 CONNECTED");
+
+        connectionBadge.getStyle()
+                .set("background", "#dcfce7")
+                .set("color", "#15803d");
+
+        lastUpdate.setText(
+                "Live sensor data received successfully"
+        );
+
+        if (temperature >= 30) {
+
+            roomBadge.setText("HOT - COOLING REQUIRED");
+
+            roomBadge.getStyle()
+                    .set("background", "#fee2e2")
+                    .set("color", "#b91c1c");
+
+        } else {
+
+            roomBadge.setText("NORMAL - COMFORTABLE");
+
+            roomBadge.getStyle()
+                    .set("background", "#dcfce7")
+                    .set("color", "#15803d");
         }
     }
 }
